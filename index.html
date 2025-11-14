@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <title>Bluefield Beginnings — Prototype</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg: #cfeeff; /* babyblå */
+      --panel: rgba(255,255,255,0.85);
+      --accent: #7fb7ff;
+      --muted: #8aa8c2;
+      --tile: #e9f6ff;
+      --soil: #c9a77c;
+      --water: #7ad1ff;
+      font-family: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(#cfeeff,#dff6ff);color:#123;overflow:hidden;}
+    .game {
+      height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:20px;
+      padding:20px;
+      box-sizing:border-box;
+    }
+    .stage {
+      width:720px;
+      max-width:92vw;
+      height:540px;
+      background:var(--panel);
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.12);
+      display:grid;
+      grid-template-columns: 1fr 260px;
+      overflow: hidden;
+    }
+
+    /* left: play area */
+    .play {
+      padding:18px;
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+    }
+    .sky {
+      position:absolute;
+      inset:0;
+      background:linear-gradient(180deg, #cfeeff 0%, #e9f8ff 60%);
+      z-index:0;
+    }
+    .platform {
+      position:relative;
+      z-index:2;
+      width:460px;
+      height:360px;
+      background: linear-gradient(#a9dfff,#90d7ff);
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: inset 0 -8px 20px rgba(0,0,0,0.06);
+    }
+
+    /* farm grid */
+    .farm {
+      width:320px;
+      height:140px;
+      background:linear-gradient(#f5f6f8,#f0f3f6);
+      border-radius:8px;
+      padding:12px;
+      display:grid;
+      grid-template-columns: repeat(5,1fr);
+      grid-auto-rows: 56px;
+      gap:8px;
+      box-sizing:border-box;
+    }
+    .tile {
+      background: linear-gradient(#8b6b44,#7a5a3a);
+      border-radius:6px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      position:relative;
+      overflow:visible;
+    }
+    .tile.soil {
+      box-shadow: inset 0 -6px 10px rgba(0,0,0,0.15);
+    }
+    .tile .plant {
+      width:48px;
+      height:48px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transform-origin:center;
+    }
+    .plant.wheat { background: linear-gradient(#fff6d1,#ffe08a); border-radius:6px; }
+    .plant.tomato { background: linear-gradient(#ffdde0,#ff8f99); border-radius:6px; }
+
+    .plant .stage {
+      font-size:11px;
+      opacity:0.85;
+      color:#123;
+      transform:translateY(0);
+    }
+
+    /* water hole */
+    .water-hole {
+      position:absolute;
+      width:88px;
+      height:88px;
+      border-radius:50%;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      background:radial-gradient(circle at 40% 30%, #8fe8ff, #6fcfff 60%);
+      border:4px solid rgba(255,255,255,0.4);
+      box-shadow:0 8px 18px rgba(0,0,0,0.12);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:3;
+      cursor:pointer;
+    }
+    .hole-label{
+      font-size:13px;
+      color:#01364c;
+      text-align:center;
+      user-select:none;
+    }
+
+    /* right: HUD */
+    .hud {
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      border-left:1px solid rgba(0,0,0,0.03);
+      box-sizing:border-box;
+    }
+    .panel {
+      background:rgba(255,255,255,0.95);
+      border-radius:10px;
+      padding:10px;
+      box-shadow:0 6px 14px rgba(0,0,0,0.06);
+    }
+    .title {
+      font-weight:700;
+      color:#034a6b;
+      margin-bottom:6px;
+    }
+    .row {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:6px;
+    }
+    .btn {
+      background:var(--accent);
+      color:white;
+      padding:8px 12px;
+      border-radius:10px;
+      border:none;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow:0 6px 8px rgba(127,183,255,0.18);
+    }
+    .btn:active { transform:translateY(1px); }
+    .small { padding:6px 8px; font-size:13px; border-radius:8px; }
+
+    /* bottom UI bar */
+    .bottombar {
+      position:absolute;
+      left:0; right:0; bottom:0;
+      height:62px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:8px 18px;
+      box-sizing:border-box;
+      z-index:5;
+      background:linear-gradient(transparent, rgba(255,255,255,0.25));
+    }
+
+    .left-ui, .right-ui {
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+
+    .info {
+      font-size:14px;
+      color:#023247;
+      background:rgba(255,255,255,0.9);
+      padding:8px 10px;
+      border-radius:10px;
+      box-shadow:0 6px 10px rgba(0,0,0,0.06);
+    }
+
+    /* shop modal */
+    .modal {
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(0,0,0,0.35);
+      z-index:50;
+    }
+    .modal .card {
+      width:360px;
+      background:white;
+      border-radius:12px;
+      padding:14px;
+      box-shadow:0 10px 40px rgba(0,0,0,0.18);
+    }
+    .shop-item {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:8px 4px;
+      border-bottom:1px dashed #eee;
+    }
+
+    .hint { font-size:12px;color:var(--muted); }
+
+    /* responsive */
+    @media (max-width:700px){
+      .stage { grid-template-columns: 1fr; height:100vh; width:100vw; border-radius:0; }
+      .play { order:1 }
+      .hud { order:2; border-left:none; border-top:1px solid rgba(0,0,0,0.03) }
+      .platform { width:92vw; height:48vh }
+      .farm { width:92%; height:auto; grid-template-columns: repeat(5,1fr); grid-auto-rows:64px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <div class="stage" role="application" aria-label="Bluefield Beginnings prototype">
+      <div class="play">
+        <div class="sky"></div>
+
+        <div class="platform" id="platform">
+          <!-- water hole sits visually centered -->
+          <div class="water-hole" id="waterHole" title="Klicka här för att använda vatten (måste köpas först)">
+            <div class="hole-label">Hål<br><span id="holeCountLabel" style="font-weight:700">0</span></div>
+          </div>
+
+          <div style="position:relative; z-index:4; margin-top:80px;">
+            <div style="text-align:center; margin-bottom:8px; color:#01364c; font-weight:700;">Din åker (10 plättar)</div>
+            <div class="farm" id="farm"></div>
+          </div>
+        </div>
+
+        <div class="bottombar" style="left:18px; right:18px;">
+          <div class="left-ui">
+            <button class="btn small" id="shopBtn">Butik</button>
+            <div class="info" id="moneyLabel">Kr: 0</div>
+            <div class="info" id="seedsLabel">Vetefrö: 0 • Tomatfrö: 0 • Vatten: 0</div>
+          </div>
+          <div class="right-ui">
+            <button class="btn small" id="sellBtn">Sälj allt (10kr/vete, 60kr/tomat)</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="hud">
+        <div class="panel">
+          <div class="title">Status</div>
+          <div class="row"><div>Pengar</div><div id="hudMoney">0 kr</div></div>
+          <div class="row"><div>Frön</div><div id="hudSeeds">Vete 0 / Tomat 0</div></div>
+          <div class="row"><div>Vatten</div><div id="hudWater">0 enheter</div></div>
+          <div class="row"><div>Skörd</div><div id="hudProduce">Vete 0 • Tomat 0</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="title">Instruktioner</div>
+          <div class="hint">1) Klicka en åkerplätt för att plantera (behöver frö).<br>
+            2) Köp vatten i Butik och klicka på Hålet för att vattna upp till 20 torra plantor.<br>
+            3) Växter behöver vatten för att växa. Vete 20s, Tomat 60s.<br>
+            4) Tryck "Sälj allt" för att sälja alla skördade grödor.</div>
+        </div>
+
+        <div class="panel">
+          <div class="title">Snabbstatistik</div>
+          <div class="row"><div>Dag-timer</div><div id="clock">0s</div></div>
+          <div class="row"><div>Växande plantor</div><div id="growingCount">0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- shop modal -->
+  <div class="modal" id="shopModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div style="font-weight:700">Butik</div>
+        <button id="closeShop" class="small btn" style="background:#9ad6ff">Stäng</button>
+      </div>
+      <div class="shop-item">
+        <div>
+          <div style="font-weight:700">Vetefrö</div>
+          <div class="hint">Kostar 3 kr — vete växer 20 sek (måste vattnas)</div>
+        </div>
+        <div><button class="btn small" data-item="wheatSeed">Köp 3kr</button></div>
+      </div>
+      <div class="shop-item">
+        <div>
+          <div style="font-weight:700">Tomatfrö</div>
+          <div class="hint">Kostar 50 kr — tomat växer 60 sek (måste vattnas)</div>
+        </div>
+        <div><button class="btn small" data-item="tomatoSeed">Köp 50kr</button></div>
+      </div>
+      <div class="shop-item">
+        <div>
+          <div style="font-weight:700">Vatten</div>
+          <div class="hint">Kostar 5 kr — räcker till 20 växter per enhet</div>
+        </div>
+        <div><button class="btn small" data-item="water">Köp 5kr</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************
+     * Bluefield Beginnings — Single-file prototype (HTML + JS)
+     * - 10 tiles (5x2), baby-blå bakgrund, water hole in center
+     * - Wheat: 20s growth (4 stages), seed cost 3kr, sells 10kr
+     * - Tomato: 60s growth (4 stages), seed cost 50kr, sells 60kr
+     * - Water: 5kr per unit, 1 unit waters up to 20 dry plants
+     *************************************************************/
+
+    // Game state
+    const state = {
+      money: 0,
+      wheatSeeds: 5,      // start with 5 wheat seeds
+      tomatoSeeds: 0,
+      waterUnits: 0,      // each unit waters up to 20 plants
+      produce: { wheat: 0, tomato: 0 }, // harvested produce waiting to sell
+      tiles: [],          // array of 10 tile objects
+      wateredPool: 0,     // how many plants are currently "water credit" available from last pour
+      time: 0
+    };
+
+    // Constants
+    const TILE_COUNT = 10;
+    const WHEAT_GROW = 20;   // seconds
+    const TOMATO_GROW = 60;  // seconds
+    const WATER_COVER = 20;  // plants per water unit
+    const PRICE = {
+      wheatSeed: 3,
+      wheatSell: 10,
+      tomatoSeed: 50,
+      tomatoSell: 60,
+      water: 5
+    };
+
+    // DOM references
+    const farmEl = document.getElementById('farm');
+    const moneyLabel = document.getElementById('moneyLabel');
+    const seedsLabel = document.getElementById('seedsLabel');
+    const hudMoney = document.getElementById('hudMoney');
+    const hudSeeds = document.getElementById('hudSeeds');
+    const hudWater = document.getElementById('hudWater');
+    const hudProduce = document.getElementById('hudProduce');
+    const sellBtn = document.getElementById('sellBtn');
+    const shopBtn = document.getElementById('shopBtn');
+    const shopModal = document.getElementById('shopModal');
+    const closeShop = document.getElementById('closeShop');
+    const shopButtons = document.querySelectorAll('[data-item]');
+    const waterHole = document.getElementById('waterHole');
+    const holeCountLabel = document.getElementById('holeCountLabel');
+    const clockEl = document.getElementById('clock');
+    const growingCountEl = document.getElementById('growingCount');
+
+    // Initialize tiles
+    function initTiles(){
+      farmEl.innerHTML = '';
+      state.tiles = [];
+      // create 10 tiles (layout 5x2)
+      for(let i=0;i<TILE_COUNT;i++){
+        const tile = {
+          id: i,
+          planted: false,
+          type: null, // 'wheat' | 'tomato'
+          plantedAt: 0,
+          currentTime: 0,
+          growthTime: 0,
+          stage: 0,
+          isWatered: false,
+          element: null
+        };
+        const el = document.createElement('div');
+        el.className = 'tile soil';
+        el.dataset.index = i;
+        el.innerHTML = `<div style="font-size:12px;color:#fff;opacity:0.9">Tomt</div>`;
+        // click to plant / inspect
+        el.addEventListener('click', ()=> onTileClick(i));
+        farmEl.appendChild(el);
+        tile.element = el;
+        state.tiles.push(tile);
+      }
+      renderHUD();
+    }
+
+    // Planting logic
+    function onTileClick(i){
+      const tile = state.tiles[i];
+      // if empty: plant (prefer wheat if available, else tomato)
+      if(!tile.planted){
+        // Open a simple small menu: choose which seed to plant (if available)
+        const choice = promptChoice(['Vete', 'Tomat', 'Avbryt']);
+        if(choice === 'Vete'){
+          if(state.wheatSeeds <= 0){ alert('Inga vetefrön. Köp fler i butiken.'); return; }
+          plantSeed(tile, 'wheat');
+          state.wheatSeeds--;
+        } else if(choice === 'Tomat'){
+          if(state.tomatoSeeds <= 0){ alert('Inga tomatfrön. Köp fler i butiken.'); return; }
+          plantSeed(tile, 'tomato');
+          state.tomatoSeeds--;
+        } else {
+          // cancel
+        }
+      } else {
+        // if planted: if ready -> harvest, else show info
+        if(tile.stage >= 4){
+          harvestTile(tile);
+        } else {
+          const remain = Math.max(0, Math.ceil(tile.growthTime - tile.currentTime));
+          alert(`Planta: ${tile.type}\nStatus: ej färdig\nÅterstående tid: ${remain}s\nVattnad: ${tile.isWatered ? 'Ja' : 'Nej'}`);
+        }
+      }
+      renderHUD();
+    }
+
+    // promptChoice convenience (simple)
+    function promptChoice(options){
+      // very simple UI: choose by number
+      let msg = 'Välj vad du vill plantera:\n';
+      options.forEach((o, idx)=> msg += `${idx+1}) ${o}\n`);
+      const res = prompt(msg, '1');
+      if(!res) return null;
+      const n = parseInt(res);
+      if(isNaN(n) || n<1 || n>options.length) return null;
+      return options[n-1];
+    }
+
+    function plantSeed(tile, type){
+      tile.planted = true;
+      tile.type = type;
+      tile.currentTime = 0;
+      tile.stage = 0;
+      tile.isWatered = false; // must be watered in order to grow
+      tile.plantedAt = state.time;
+      tile.growthTime = (type === 'wheat') ? WHEAT_GROW : TOMATO_GROW;
+      updateTileElement(tile);
+    }
+
+    function harvestTile(tile){
+      // add to produce
+      state.produce[tile.type] = (state.produce[tile.type]||0) + 1;
+      // clear tile
+      tile.planted = false;
+      tile.type = null;
+      tile.currentTime = 0;
+      tile.stage = 0;
+      tile.isWatered = false;
+      tile.growthTime = 0;
+      tile.plantedAt = 0;
+      updateTileElement(tile);
+      renderHUD();
+    }
+
+    // Water hole logic — clicking uses 1 water unit and waters up to 20 dry plants
+    waterHole.addEventListener('click', ()=>{
+      if(state.waterUnits <= 0){
+        alert('Du har inget vatten. Köp i butiken (5 kr/enhet).');
+        return;
+      }
+      // consume 1 unit
+      state.waterUnits -= 1;
+      let toWater = WATER_COVER;
+      // water the first dry planted plants
+      for(const t of state.tiles){
+        if(toWater <= 0) break;
+        if(t.planted && !t.isWatered){
+          t.isWatered = true;
+          toWater--;
+        }
+      }
+      // update wateredPool count for label feedback
+      state.wateredPool = WATER_COVER - toWater;
+      // animate hole (simple scale)
+      waterHole.animate([{transform:'scale(1)'},{transform:'scale(0.96)'},{transform:'scale(1)'}], {duration:240});
+      updateAllTileVisuals();
+      renderHUD();
+    });
+
+    // Update tile visuals based on state
+    function updateTileElement(tile){
+      const el = tile.element;
+      el.innerHTML = '';
+      if(!tile.planted){
+        el.classList.remove('has-plant');
+        el.innerHTML = `<div style="font-size:12px;color:#fff;opacity:0.9">Tomt</div>`;
+        el.style.background = 'linear-gradient(#8b6b44,#7a5a3a)';
+      } else {
+        el.classList.add('has-plant');
+        // show plant box with stage
+        const p = document.createElement('div');
+        p.className = 'plant ' + (tile.type === 'wheat' ? 'wheat' : 'tomato');
+        // adjust size for stage
+        const stageIndex = tile.stage; // 0..4
+        let size = 28 + stageIndex*6;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.borderRadius = (6 + stageIndex*2) + 'px';
+        const s = document.createElement('div');
+        s.className = 'stage';
+        if(stageIndex >= 4){
+          s.textContent = 'Färdig';
+        } else {
+          s.textContent = `Stage ${stageIndex}`;
+        }
+        p.appendChild(s);
+        // water dot
+        const waterDot = document.createElement('div');
+        waterDot.style.position='absolute';
+        waterDot.style.right='6px';
+        waterDot.style.bottom='6px';
+        waterDot.style.width='10px';
+        waterDot.style.height='10px';
+        waterDot.style.borderRadius='50%';
+        waterDot.style.boxShadow='0 1px 3px rgba(0,0,0,0.2)';
+        waterDot.style.background = tile.isWatered ? 'var(--water)' : 'rgba(255,255,255,0.18)';
+        el.appendChild(waterDot);
+        el.appendChild(p);
+        // darker soil when planted
+        el.style.background = 'linear-gradient(#6e4f33,#5f432a)';
+      }
+    }
+
+    function updateAllTileVisuals(){
+      state.tiles.forEach(t => updateTileElement(t));
+    }
+
+    // Game tick — one second
+    function tick(){
+      state.time++;
+      clockEl.textContent = state.time + 's';
+      // update growth for planted & watered plants
+      let growingCount = 0;
+      for(const tile of state.tiles){
+        if(tile.planted){
+          if(tile.isWatered){
+            tile.currentTime += 1;
+            // update stage by thresholds (4 stages: 0..3 and 4 = ready)
+            const total = tile.growthTime;
+            const thresholds = [0.0, 0.25, 0.5, 0.75, 1.0];
+            const percent = Math.min(1, tile.currentTime / total);
+            let newStage = 0;
+            for(let s=0;s<thresholds.length;s++){
+              if(percent >= thresholds[s]) newStage = s;
+            }
+            tile.stage = newStage;
+            if(tile.currentTime >= tile.growthTime){
+              tile.stage = 4; // ready
+              // optionally auto-harvest? No — we let player click to harvest
+            } else {
+              growingCount++;
+            }
+          } else {
+            // not watered — no growth
+          }
+          updateTileElement(tile);
+        }
+      }
+      growingCountEl.textContent = growingCount;
+      // gradual cleanup of wateredPool label after a while
+      if(state.wateredPool > 0){
+        holeCountLabel.textContent = state.wateredPool;
+        // slowly fade to zero over 6 seconds — just visual
+        setTimeout(()=>{ holeCountLabel.textContent = 0; state.wateredPool = 0; }, 3000);
+      } else {
+        holeCountLabel.textContent = 0;
+      }
+      renderHUD();
+    }
+
+    // Rendering HUD
+    function renderHUD(){
+      moneyLabel.textContent = `Kr: ${state.money}`;
+      hudMoney.textContent = `${state.money} kr`;
+      hudSeeds.textContent = `Vete ${state.wheatSeeds} / Tomat ${state.tomatoSeeds}`;
+      hudWater.textContent = `${state.waterUnits} enheter`;
+      hudProduce.textContent = `Vete ${state.produce.wheat} • Tomat ${state.produce.tomato}`;
+      seedsLabel.textContent = `Vetefrö: ${state.wheatSeeds} • Tomatfrö: ${state.tomatoSeeds} • Vatten: ${state.waterUnits}`;
+    }
+
+    // Sell logic: sells all produce at fixed prices
+    sellBtn.addEventListener('click', ()=>{
+      const wheatCount = state.produce.wheat;
+      const tomatoCount = state.produce.tomato;
+      if(wheatCount === 0 && tomatoCount === 0){ alert('Inget att sälja.'); return; }
+      const gained = (wheatCount * PRICE.wheatSell) + (tomatoCount * PRICE.tomatoSell);
+      state.money += gained;
+      state.produce.wheat = 0;
+      state.produce.tomato = 0;
+      updateAllTileVisuals();
+      renderHUD();
+      // small confetti - simple
+      document.body.animate([{background:'#cfeeff'},{background:'#e6ffe6'},{background:'#cfeeff'}], {duration:400, iterations:1});
+      alert(`Sålde: ${wheatCount} vete och ${tomatoCount} tomat för ${gained} kr`);
+    });
+
+    // Shop open/close
+    shopBtn.addEventListener('click', ()=> {
+      shopModal.style.display = 'flex';
+      shopModal.setAttribute('aria-hidden','false');
+    });
+    closeShop.addEventListener('click', ()=> {
+      shopModal.style.display = 'none';
+      shopModal.setAttribute('aria-hidden','true');
+    });
+    shopModal.addEventListener('click', (e)=>{
+      if(e.target === shopModal) { shopModal.style.display='none'; }
+    });
+
+    // Shop purchase handling
+    shopButtons.forEach(btn => btn.addEventListener('click', (e)=>{
+      const item = btn.dataset.item;
+      if(item === 'wheatSeed'){
+        if(state.money < PRICE.wheatSeed){ alert('Inte tillräckligt med pengar.'); return; }
+        state.money -= PRICE.wheatSeed;
+        state.wheatSeeds++;
+        renderHUD();
+      } else if(item === 'tomatoSeed'){
+        if(state.money < PRICE.tomatoSeed){ alert('Inte tillräckligt med pengar.'); return; }
+        state.money -= PRICE.tomatoSeed;
+        state.tomatoSeeds++;
+        renderHUD();
+      } else if(item === 'water'){
+        if(state.money < PRICE.water){ alert('Inte tillräckligt med pengar.'); return; }
+        state.money -= PRICE.water;
+        state.waterUnits++;
+        renderHUD();
+      }
+    }));
+
+    // Utility: count growing plants (for HUD)
+    function countGrowing(){
+      let c=0;
+      for(const t of state.tiles){
+        if(t.planted && t.isWatered && t.currentTime < t.growthTime) c++;
+      }
+      return c;
+    }
+
+    // Initial setup
+    initTiles();
+    // plant some wheat automatically? We start with 5 wheat seeds only
+    state.money = 0;
+    renderHUD();
+
+    // Start tick every 1 second
+    setInterval(tick, 1000);
+
+    // Helpful keyboard shortcuts:
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'b'){ shopModal.style.display='flex'; }
+      if(e.key === 's'){ sellBtn.click(); }
+    });
+
+    // small visual update loop for smoothness
+    function animate(){
+      requestAnimationFrame(animate);
+      // update growing count
+      growingCountEl.textContent = countGrowing();
+    }
+    requestAnimationFrame(animate);
+
+    // Accessibility: click on tiles via index for convenience (dev)
+    // Expose some functions for console debugging if you want
+    window._bluefield = {
+      state, plantSeed, harvestTile, initTiles
+    };
+
+    // make sure tile visuals start correct
+    updateAllTileVisuals();
+  </script>
+</body>
+</html>
